@@ -22,7 +22,20 @@ def make_dataset(csv_path: str, test_size: float, seed: int) -> DatasetDict:
     # TODO: convert to a Hugging Face Dataset (preserve_index=False)
     # TODO: split with the passed test_size and seed
     # TODO: return the resulting DatasetDict
-    raise NotImplementedError
+
+    df = pd.read_csv(csv_path)
+
+    dataset = Dataset.from_pandas(
+        df,
+        preserve_index=False
+    )
+
+    ds_dict = dataset.train_test_split(
+        test_size=test_size,
+        seed=seed
+    )
+
+    return ds_dict
 
 
 def tokenize_dataset(ds_dict: DatasetDict, tokenizer_name: str, max_length: int) -> DatasetDict:
@@ -35,7 +48,22 @@ def tokenize_dataset(ds_dict: DatasetDict, tokenizer_name: str, max_length: int)
     # TODO: define a tokenize_fn that calls the tokenizer with truncation + max_length
     # TODO: apply ds_dict.map with batched=True
     # TODO: return the tokenized DatasetDict
-    raise NotImplementedError
+
+    tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
+
+    def tokenize_fn(batch):
+        return tokenizer(
+            batch["text"],
+            truncation=True,
+            max_length=max_length
+        )
+
+    tokenized_ds_dict = ds_dict.map(
+        tokenize_fn,
+        batched=True
+    )
+
+    return tokenized_ds_dict
 
 
 def make_training_args(output_dir: str, lr: float, epochs: int, batch_size: int, seed: int) -> TrainingArguments:
@@ -46,7 +74,21 @@ def make_training_args(output_dir: str, lr: float, epochs: int, batch_size: int,
     #   - save_strategy="epoch"
     #   - logging_steps=50
     # The course pins transformers>=4.41,<5.0 — use the new argument names.
-    raise NotImplementedError
+
+    training_args = TrainingArguments(
+        output_dir=output_dir,
+        learning_rate=lr,
+        num_train_epochs=epochs,
+        per_device_train_batch_size=batch_size,
+        per_device_eval_batch_size=batch_size,
+        eval_strategy="epoch",
+        save_strategy="epoch",
+        logging_steps=50,
+        seed=seed
+    )
+
+  
+    return training_args
 
 
 def compute_metrics(eval_pred):
@@ -59,7 +101,18 @@ def compute_metrics(eval_pred):
     # TODO: argmax logits over axis 1
     # TODO: compute accuracy and macro-F1
     # TODO: return as a dict
-    raise NotImplementedError
+
+    logits, labels = eval_pred
+
+    preds = np.argmax(logits, axis=1)
+
+    accuracy = accuracy_score(labels, preds)
+    macro_f1 = f1_score(labels, preds, average="macro")
+
+    return {
+        "accuracy": accuracy,
+        "macro_f1": macro_f1
+    }
 
 
 if __name__ == "__main__":
