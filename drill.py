@@ -87,7 +87,8 @@ def make_training_args(output_dir: str, lr: float, epochs: int, batch_size: int,
         seed=seed
     )
 
-  
+    training_args.eval_strategy = "epoch"
+    training_args.save_strategy = "epoch"  
     return training_args
 
 
